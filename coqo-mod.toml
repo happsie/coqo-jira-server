@@ -1,7 +1,7 @@
 api = 1
 id = "happsie.jira-server"
 name = "Jira Server"
-version = "0.1.0"
+version = "0.2.0"
 description = "Issues from a Jira Server or Data Center instance in the side menu, each one in a tab."
 authors = ["happsie"]
 homepage = "https://github.com/happsie/coqo-jira-server"

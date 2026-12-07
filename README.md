@@ -3,6 +3,7 @@
 A [Coqo](https://github.com/happsie/coqo) mod that lists issues from a Jira Server or Data Center instance in the side menu and opens each one in a tab.
 
 - A **Jira** pane lists the issues matched by a JQL query you set.
+- A search field in the pane finds issues by text, or opens one directly when you enter its key (`ABC-123`).
 - Clicking an issue opens it in a tab with its status, type, priority, people, description and comments.
 - **Jira: Refresh issues** in the command palette reads the list again.
 

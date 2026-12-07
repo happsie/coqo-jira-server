@@ -83,6 +83,8 @@ let issues = /** @type {any[] | null} */ (null);
 let total = 0;
 let error = /** @type {string | null} */ (null);
 let loading = false;
+/** What the user searched for in the pane; "" shows the JQL setting's issues. */
+let search = "";
 /** Issues opened in a tab, by key: the issue, or `{ error }`. @type {Map<string, any>} */
 const details = new Map();
 /** Open views: instance → view/open params. @type {Map<number, any>} */
@@ -139,7 +141,23 @@ requests["command/run"] = async (params) => {
 };
 
 requests["view/event"] = async (params) => {
-  if (params.id === "refresh") {
+  if (params.id === "search" || params.id === "search-go") {
+    const text = String((params.id === "search" ? params.value : params.values?.search) ?? "").trim();
+    if (/^[A-Za-z][A-Za-z0-9_]*-\d+$/.test(text)) {
+      return { action: { type: "open_tab", tab: "issue", params: { key: text.toUpperCase() } } };
+    }
+    if (text !== search) {
+      search = text;
+      issues = null;
+      error = null;
+      background(load());
+    }
+  } else if (params.id === "search-clear") {
+    search = "";
+    issues = null;
+    error = null;
+    background(load());
+  } else if (params.id === "refresh") {
     background(load());
   } else if (params.id === "reload") {
     const key = views.get(params.instance)?.params?.key;
@@ -207,6 +225,17 @@ async function jira(path) {
   }
 }
 
+/** The JQL load() runs: the setting's, or a text search while the user searches. */
+function jql() {
+  const setting = String(settings.jql ?? "").trim();
+  if (!search) return setting;
+  // The search narrows the setting's issues and keeps its order.
+  const order = /\border\s+by\b[\s\S]*$/i.exec(setting);
+  const where = (order ? setting.slice(0, order.index) : setting).trim();
+  const text = `text ~ "${search.replace(/[\\"]/g, "\\$&")}"`;
+  return `${where ? `(${where}) AND ${text}` : text} ${order ? order[0] : "ORDER BY updated DESC"}`;
+}
+
 /** The last load() started: an older one's answer is dropped. */
 let loads = 0;
 
@@ -223,7 +252,7 @@ async function load() {
   let failed = null;
   try {
     const query = new URLSearchParams({
-      jql: String(settings.jql ?? ""),
+      jql: jql(),
       maxResults: String(settings.max_results ?? 50),
       fields: "summary,status,priority,issuetype,assignee,updated",
     });
@@ -292,8 +321,21 @@ function setup() {
   };
 }
 
-/** The pane: the issues as one-line rows that open their tab. */
+/** The pane: the search field above the issues. */
 function pane() {
+  const field = [
+    { type: "input", id: "search", value: search, placeholder: "Search issues or enter a key" },
+    { type: "button", id: "search-go", label: "Search", icon: "search" },
+  ];
+  if (search) field.push({ type: "button", id: "search-clear", label: "Clear", icon: "x" });
+  return {
+    type: "stack",
+    children: [{ type: "stack", direction: "horizontal", gap: "small", children: field }, list()],
+  };
+}
+
+/** The issues as one-line rows that open their tab, or the error or loading state. */
+function list() {
   if (error) {
     return {
       type: "stack",
@@ -329,7 +371,7 @@ function pane() {
     type: "section",
     title: count,
     actions: [{ type: "button", id: "refresh", label: "Refresh", icon: "refresh-cw", disabled: loading }],
-    children: [{ type: "list", empty: "No issues match the JQL", children: rows }],
+    children: [{ type: "list", empty: search ? `No issues match "${search}"` : "No issues match the JQL", children: rows }],
   };
 }
 
