@@ -1,0 +1,64 @@
+api = 1
+id = "happsie.jira-server"
+name = "Jira Server"
+version = "0.1.0"
+description = "Issues from a Jira Server or Data Center instance in the side menu, each one in a tab."
+authors = ["happsie"]
+homepage = "https://github.com/happsie/coqo-jira-server"
+run = ["node", "main.js"]
+
+[permissions]
+network = ["The Jira address you set"]
+
+[[panes]]
+id = "issues"
+title = "Jira"
+icon = "circle-dot"
+
+[[tabs]]
+id = "issue"
+title = "Issue"
+icon = "file-text"
+
+[[commands]]
+id = "refresh"
+title = "Jira: Refresh issues"
+
+[[settings]]
+key = "host"
+title = "Jira address"
+description = "Base URL of your Jira Server or Data Center, with its context path if it has one."
+type = "string"
+required = true
+pattern = "^https?://\\S+$"
+placeholder = "https://jira.example.com"
+
+[[settings]]
+key = "token"
+title = "Personal access token"
+description = "A PAT from your Jira profile, or your password if you set a username. Kept in your keychain."
+type = "secret"
+required = true
+
+[[settings]]
+key = "username"
+title = "Username (basic auth)"
+description = "Leave empty to use the token as a PAT. Set it to sign in with username and password instead."
+type = "string"
+
+[[settings]]
+key = "jql"
+title = "JQL"
+description = "Which issues the pane lists."
+type = "string"
+default = "assignee = currentUser() AND resolution = Unresolved ORDER BY updated DESC"
+
+[[settings]]
+key = "max_results"
+title = "Issues to show"
+description = "The most issues the pane lists."
+type = "number"
+default = 50
+min = 1
+max = 200
+integer = true
